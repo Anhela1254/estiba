@@ -1,0 +1,77 @@
+{
+  "projects": {
+    "label": "Proyectos",
+    "keys": "id,name,site,owner,storekeeper,start,end,status,budgetSummary,budgetSource",
+    "required": "name,site,owner,start,end,status"
+  },
+  "parts": {
+    "label": "Partidas y presupuesto",
+    "keys": "id,p,code,name,unit,q,price,cap,start,end,sourcePage,sourcePartial,sourceUid,sourceWbs",
+    "required": "code,name,unit,q,price"
+  },
+  "schedule": {
+    "label": "Cronograma",
+    "keys": "p,code,name,start,end,sourceUid,sourceWbs",
+    "required": "start,end"
+  },
+  "daily": {
+    "label": "Avances diarios",
+    "keys": "id,p,b,d,q,note,by",
+    "required": "b,d,q,note"
+  },
+  "expenses": {
+    "label": "Gastos",
+    "keys": "id,p,b,d,cat,sub,who,detail,amount,by,paymentSource",
+    "required": "d,cat,sub,who,detail,amount"
+  },
+  "cashTransfers": {
+    "label": "Asignaciones de caja",
+    "keys": "id,p,user,d,amount,note,by",
+    "required": "user,d,amount,note"
+  },
+  "cashReturns": {
+    "label": "Devoluciones de caja",
+    "keys": "id,p,user,d,amount,note,by",
+    "required": "user,d,amount,note"
+  },
+  "receipts": {
+    "label": "Cobros de clientes",
+    "keys": "id,p,d,who,detail,amount,by",
+    "required": "d,who,detail,amount"
+  },
+  "items": {
+    "label": "Recursos del almacén",
+    "keys": "id,name,type,group,unit,min",
+    "required": "name,type,group,unit"
+  },
+  "moves": {
+    "label": "Entradas y salidas",
+    "keys": "id,p,b,i,kind,q,cost,d,who,note,by,request,delivery,type,group,expenseId",
+    "required": "i,kind,q,d"
+  },
+  "alloc": {
+    "label": "Asignaciones de recursos",
+    "keys": "id,p,b,i,q,d,by",
+    "required": "b,i,q,d"
+  },
+  "deliveries": {
+    "label": "Entregas",
+    "keys": "id,a,q,d,status,sender,receiver,note,actual",
+    "required": "a,q,d,status,sender,receiver"
+  },
+  "requests": {
+    "label": "Requerimientos",
+    "keys": "id,p,b,i,q,d,need,priority,note,status,by,manager,decision,reason,move",
+    "required": "b,i,q,need,priority,note"
+  },
+  "invoices": {
+    "label": "Facturas y sustentos",
+    "keys": "id,p,kind,ref,num,d,by,filename,data,url,storagePath,mime,size",
+    "required": "kind,ref,num,d"
+  },
+  "docs": {
+    "label": "Documentos",
+    "keys": "id,p,e,i,name,type,d,by,filename,data,url,storagePath,mime,size",
+    "required": "name,type,d"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "estiba-supabase-verification",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node backend.test.mjs && node adapter.test.mjs"},
+  "devDependencies": {"@electric-sql/pglite": "0.6.1"}
+}

@@ -1,0 +1,66 @@
+# Configuración privada y credenciales
+.env
+.env.*
+!.env.example
+*.private.*
+*.pem
+*.key
+*.p12
+*.pfx
+**/[Aa]ccesos*
+**/[Cc]redenciales*
+**/[Cc]ontrasenas*
+**/[Cc]ontraseñas*
+config.local.js
+
+# Documentos de obra, bases exportadas y respaldos privados
+/data/
+/fuentes/
+/respaldos/
+/backups/
+/upload/
+/recovered/
+/output/
+/work/
+/tmp/
+/temp/
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+Respaldo_*.json
+respaldo_*.json
+
+# Resultados y capturas de instalaciones privadas
+/docs/*_results.json
+/docs/resultados*.json
+/docs/resultado_qa*.json
+/docs/estado_instalacion_real.json
+/docs/direct_file_test.json
+/docs/VERIFICACION_SUPABASE.md
+/docs/Guia_ESTIBA_Supabase.pdf
+/docs/*.png
+
+# Dependencias y archivos generados
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+coverage/
+test-results/
+playwright-report/
+*.log
+
+# Archivos locales del sistema y editores
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+
+# config.js es público: contiene únicamente URL y clave publicable.
+# config.example.js permanece versionado como plantilla vacía.
