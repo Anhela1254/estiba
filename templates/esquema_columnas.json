@@ -1,13 +1,13 @@
 {
   "projects": {
     "label": "Proyectos",
-    "keys": "id,name,site,owner,storekeeper,start,end,status,budgetSummary,budgetSource",
+    "keys": "id,name,site,owner,storekeeper,start,end,status,budgetSummary,budgetSource,groups",
     "required": "name,site,owner,start,end,status"
   },
   "parts": {
     "label": "Partidas y presupuesto",
     "keys": "id,p,code,name,unit,q,price,cap,start,end,sourcePage,sourcePartial,sourceUid,sourceWbs",
-    "required": "code,name,unit,q,price"
+    "required": "code,name,unit,q"
   },
   "schedule": {
     "label": "Cronograma",
@@ -21,7 +21,7 @@
   },
   "expenses": {
     "label": "Gastos",
-    "keys": "id,p,b,d,cat,sub,who,detail,amount,by,paymentSource",
+    "keys": "id,p,b,d,cat,sub,who,detail,amount,by,paymentSource,resp,docType,docNum,igv,period,payType,payroll,position,gross,deductions,contributions",
     "required": "d,cat,sub,who,detail,amount"
   },
   "cashTransfers": {
@@ -36,7 +36,7 @@
   },
   "receipts": {
     "label": "Cobros de clientes",
-    "keys": "id,p,d,who,detail,amount,by",
+    "keys": "id,p,d,who,detail,amount,by,incomeType,docType,docNum,igv",
     "required": "d,who,detail,amount"
   },
   "items": {
@@ -46,7 +46,7 @@
   },
   "moves": {
     "label": "Entradas y salidas",
-    "keys": "id,p,b,i,kind,q,cost,d,who,note,by,request,delivery,type,group,expenseId",
+    "keys": "id,p,b,i,kind,q,cost,d,who,note,by,request,delivery,type,group,expenseId,docType,docNum,igv",
     "required": "i,kind,q,d"
   },
   "alloc": {

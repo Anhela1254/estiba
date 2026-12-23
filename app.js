@@ -36,6 +36,7 @@ const cats = [
     "Equipos y maquinaria",
     "Impuestos",
     "Pólizas y seguros",
+    "Gastos generales",
     "Otros",
   ],
   types = ["Material", "Equipo", "Herramienta", "Producto"];
@@ -277,27 +278,6 @@ const get = (table, id) => (db?.[table] || []).find((x) => x.id === id),
     ),
   allowed = (id) => projects().some((p) => p.id === id);
 const validP = (p, b) => allowed(p) && get("parts", b)?.p === p;
-function costs() {
-  return [
-    ...db.expenses,
-    ...db.moves
-      .filter((x) => x.kind === "Ingreso" && x.cost > 0 && x.p && !x.expenseId)
-      .map((x) => {
-        const item = get("items", x.i);
-        return {
-          ...x,
-          cat:
-            (x.type || item?.type) === "Equipo"
-              ? "Equipos y maquinaria"
-              : "Materiales",
-          sub: x.group || item?.group || "",
-          who: x.who || "—",
-          detail: item?.name || "Compra de almacén",
-          amount: roundMoney(x.q * x.cost),
-        };
-      }),
-  ];
-}
 const budget = (b) => roundMoney(b.q * b.price);
 const delivered = (a, status) =>
   sum(
@@ -439,20 +419,22 @@ function accessiblePages() {
   if (logistics()) return ['Almacén','Datos'];
   return [];
 }
+const navLabel = (n) => ({ Resumen: "Panel general", Partidas: admin() ? "Costo por partida" : "Partidas", Datos: "Importar y exportar" })[n] || n;
+const icon = (d) => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
 const navs = {
-  Resumen: "◫",
-  Proyectos: "▦",
-  Cronograma: "▥",
-  "Reporte diario": "✎",
-  Partidas: "≡",
-  Almacén: "▧",
-  Administración: "◒",
-  "Cajas de obra": "S/",
-  "Mi caja": "S/",
-  "Matriz central": "▤",
-  Datos: "⇄",
-  Usuarios: "◎",
-  Conexión: "◉",
+  "Resumen": icon("M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"),
+  "Proyectos": icon("M4 20V8l6-4v16M10 20h10V10l-10-3M14 13h2M14 16h2"),
+  "Cronograma": icon("M4 6h9M8 12h9M12 18h8"),
+  "Reporte diario": icon("M5 20h4L19 10l-4-4L5 16zM13 8l4 4"),
+  "Partidas": icon("M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"),
+  "Almacén": icon("M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"),
+  "Administración": icon("M4 20h16M6 16v-5M11 16V6M16 16v-8"),
+  "Cajas de obra": icon("M4 7h16v11H4zM4 11h16M15 15h2"),
+  "Mi caja": icon("M4 7h16v11H4zM4 11h16M15 15h2"),
+  "Matriz central": icon("M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"),
+  "Datos": icon("M8 4v12M4 12l4 4 4-4M16 20V8M12 12l4-4 4 4"),
+  "Usuarios": icon("M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6"),
+  "Conexión": icon("M7 17a4 4 0 010-8 5 5 0 019.6-1A4.500 4.500 0 0117 17z"),
 };
 let warehouseTab = "Existencias",
   financeTab = "Indicadores";
@@ -461,8 +443,11 @@ function navigate(n) {
   n = page;
   detailProject = "";
   filters = {};
-  if (n === "Resumen" || n === "Cronograma" || n === "Reporte diario")
-    filters.p = projects()[0]?.id || "";
+  // El panel empieza con todas las obras; las pantallas de detalle, con la primera.
+  if (["Cronograma", "Reporte diario", "Partidas"].includes(n)) filters.p = projects()[0]?.id || "";
+  tableState.clear();
+  Object.assign(treeState, { q: "", status: "" });
+  treeState.open.clear();
   if (n === "Almacén") { warehouseTab = "Existencias"; filters.p = projects()[0]?.id || ""; }
   if (n === "Administración") financeTab = "Indicadores";
   render();
@@ -489,7 +474,7 @@ function render() {
           '"><span class="ico" aria-hidden="true">' +
           navs[n] +
           "</span>" +
-          n +
+          navLabel(n) +
           "</button>",
       )
       .join("") +
@@ -500,7 +485,7 @@ function render() {
     "</small>" +
     button("Cerrar sesión", "logout", "", "exit") +
     '</footer></aside><div class="workspace"><header class="top">Operaciones &nbsp; / &nbsp; <b>' +
-    h(page) +
+    h(navLabel(page)) +
     "</b>" +
     (admin() ? alertButton() : "") +
     '<span class="connection-badge ' + (cloudMode() ? 'online' : 'local') + '">' +
@@ -539,20 +524,6 @@ const pill = (s) =>
   '">' +
   h(s) +
   "</span>";
-const table = (headers, rows) =>
-  '<div class="tablewrap"><table><thead><tr>' +
-  headers.map((x) => "<th>" + h(x) + "</th>").join("") +
-  "</tr></thead><tbody>" +
-  rows
-    .map(
-      (row) => "<tr>" + row.map((x) => "<td>" + x + "</td>").join("") + "</tr>",
-    )
-    .join("") +
-  "</tbody></table>" +
-  (!rows.length
-    ? '<p class="empty">Sin registros para esta consulta.</p>'
-    : "") +
-  "</div>";
 const head = (title, actions = "") =>
   '<div class="head"><div><div class="over">' +
   (admin() ? "Administración" : "Operaciones de obra") +
@@ -571,14 +542,14 @@ const metric = (label, value, sub) =>
   "</strong><span>" +
   h(sub) +
   "</span></div>";
-function fselect(key, label, options) {
+function fselect(key, label, options, first = "Todos") {
   return (
     "<label>" +
     label +
     '<select data-filter="' +
     key +
     '">' +
-    selectOptions(options, filters[key], "Todos") +
+    selectOptions(options, filters[key], first) +
     "</select></label>"
   );
 }
@@ -603,7 +574,7 @@ function toolsBar(fields) {
     "</div>"
   );
 }
-const projectFilter = () => fselect("p", "Proyecto", opts(projects())),
+const projectFilter = (first = "Todas las obras") => fselect("p", "Obra", opts(projects()), first),
   matchP = (p) => allowed(p) && (!filters.p || filters.p === p),
   matchD = (d) =>
     (!filters.month || d.startsWith(filters.month)) &&
@@ -625,62 +596,11 @@ const allocRows = (as) =>
     date(a.d),
     h(name("users", a.by)),
   ]);
-function expenseScreen() {
-  const gs = costs()
-    .filter(
-      (x) =>
-        matchP(x.p) && matchD(x.d) && (!filters.cat || x.cat === filters.cat),
-    )
-    .sort((a, b) => b.d.localeCompare(a.d));
-  return (
-    head(
-      "Gastos de obra",
-      button("Registrar compra", "move", "", "") +
-        button("Registrar gasto", "expense", "", "primary"),
-    ) +
-    panel(
-      "Detalle de gastos",
-      toolsBar([
-        projectFilter(),
-        finput("month", "Mes", "month"),
-        fselect("cat", "Categoría", simple(cats)),
-      ]) +
-        '<div class="line">Total del período<b>' +
-        money(sum(gs, (x) => x.amount)) +
-        "</b></div>" +
-        table(
-          [
-            "Fecha",
-            "Proyecto / partida",
-            "Categoría",
-            "Tipo",
-            "Concepto",
-            "Personal / proveedor",
-            "Importe",
-          ],
-          gs.map((x) => [
-            date(x.d),
-            h(name("projects", x.p)) +
-              "<br><small>" +
-              h(name("parts", x.b)) +
-              "</small>",
-            h(x.cat),
-            h(x.sub),
-            h(x.detail),
-            h(x.who),
-            money(x.amount),
-          ]),
-        ),
-    )
-  );
-}
 function inventory() {
   const is = db.items.filter(
     (i) =>
       (!filters.type || i.type === filters.type) &&
-      (!filters.low || available(i.id) <= i.min) &&
-      (!filters.search ||
-        i.name.toLowerCase().includes(filters.search.toLowerCase())),
+      (!filters.low || available(i.id) <= i.min),
   );
   return (
     head(
@@ -692,7 +612,6 @@ function inventory() {
       "Existencias del almacén",
       toolsBar([
         projectFilter(),
-        finput("search", "Buscar recurso", "search"),
         fselect("type", "Tipo", simple(types)),
         fselect("low", "Disponibilidad", [["1", "Solo stock bajo"]]),
       ]) +
@@ -1139,6 +1058,7 @@ function body() {
     Usuarios: users,
     Conexión: connectionScreen,
   };
+  tableSpecs.clear();
   $("#page").innerHTML = views[page]();
 }
 function field(
@@ -1205,7 +1125,7 @@ function projectField(v) {
   });
 }
 function partField() {
-  return field("b", "Partida del presupuesto", { options: [] });
+  return partSearch() + field("b", "Partida del presupuesto", { options: [] });
 }
 const itemField = () =>
   field("i", "Recurso de inventario", { options: opts(db.items) });
@@ -1213,21 +1133,38 @@ function check(ok, msg) {
   if (!ok) throw Error(msg);
 }
 const value = (k) => dialog.querySelector('[name="' + k + '"]')?.value || "";
-function bindParts() {
+function bindParts(chosen = "") {
   const p = dialog.querySelector("[name=p]"),
     b = dialog.querySelector("[name=b]");
-  const update = () => {
-    b.innerHTML = selectOptions(
-      db.parts
-        .filter((x) => x.p === p.value)
-        .map((x) => [x.id, x.code + " · " + x.name]),
-      "",
-    );
-  };
-  p.addEventListener("change", update);
-  update();
+  partPicker(b, () => p.value, chosen);
+  p.addEventListener("change", () => b.refill());
 }
+const partSearch = () => '<label>Buscar partida<input type="search" data-partsearch placeholder="Código, nombre o título" autocomplete="off"></label>';
+/* Lista de partidas agrupada por título general y filtrada por el buscador del formulario. */
+function partPicker(select, projectId, chosen = "", first = "Seleccionar…") {
+  const search = dialog.querySelector("[data-partsearch]");
+  select.refill = () => {
+    const keep = select.value || chosen, groups = new Map();
+    let found = 0;
+    for (const x of db.parts.filter((x) => x.p === projectId()).sort(byCode)) {
+      const title = topTitle(x);
+      if (search?.value && !matchesSearch(title + " " + x.code + " " + x.name, search.value)) continue;
+      if (!groups.has(title)) groups.set(title, []);
+      groups.get(title).push([x.id, x.code + " · " + x.name + " (" + x.unit + ")"]);
+      found++;
+    }
+    select.innerHTML = '<option value="">' + h(search?.value ? found + (found === 1 ? " partida encontrada" : " partidas encontradas") : first) + "</option>" +
+      [...groups].map(([t, rows]) => '<optgroup label="' + h(t) + '">' + selectOptions(rows, keep, null) + "</optgroup>").join("");
+    if (search?.value && found === 1) select.selectedIndex = 1;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  search?.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+  search?.addEventListener("input", (e) => { e.stopPropagation(); select.refill(); });
+  select.refill();
+}
+let afterSave = null; // tarea que corre solo si el guardado terminó bien
 function popup(title, fields, save, after, tip = "") {
+  dialog.className = "";
   dialog.innerHTML =
     '<div class="row"><h2>' +
     h(title) +
@@ -1243,6 +1180,7 @@ function popup(title, fields, save, after, tip = "") {
   const form = $("#edit");
   form.onsubmit = async (ev) => {
     ev.preventDefault();
+    afterSave = null;
     const submit = form.querySelector(".primary");
     submit.disabled = true;
     const vals = Object.fromEntries(new FormData(form));
@@ -1272,6 +1210,7 @@ function popup(title, fields, save, after, tip = "") {
     try {
       if (navigator.locks) await navigator.locks.request(key, commit);
       else await commit();
+      afterSave?.();
       dialog.close();
       render();
       notify("Registro guardado");
@@ -1325,7 +1264,8 @@ function openForm(cmd, id) {
           options: simple(["Planificado", "En ejecución", "Finalizado"]),
           first: null,
           value: x.status,
-        }),
+        }) +
+        field("generales", "Presupuesto de gastos generales (S/, opcional)", { type: "number", min: 0, step: ".01", required: false, value: x.budgetSummary?.generales ?? "" }),
       (v) => {
         ensureAdmin();
         check(
@@ -1342,7 +1282,14 @@ function openForm(cmd, id) {
         );
         check(get('users',v.owner)?.role === 'Coordinador' && get('users',v.owner)?.active, 'Selecciona un coordinador activo.');
         check(!v.storekeeper || (get('users',v.storekeeper)?.role === 'Logístico' && get('users',v.storekeeper)?.active), 'Selecciona un logístico activo.');
-        saveRow("projects", id, v);
+        const { generales, ...data } = v, summary = get("projects", id)?.budgetSummary;
+        // Si el resumen vino del documento contractual, solo cambia cuando el monto es distinto.
+        if (generales !== "" && Number(generales) !== Number(summary?.generales)) {
+          check(Number(generales) >= 0, "El presupuesto de gastos generales no puede ser negativo.");
+          check(!summary?.total, "Los gastos generales de esta obra vienen del presupuesto contractual. Vuelve a cargar el documento para cambiarlos.");
+          data.budgetSummary = { generales: Number(generales) };
+        }
+        saveRow("projects", id, data);
         return "Proyecto actualizado · " + v.name;
       },
     );
@@ -1356,8 +1303,8 @@ function openForm(cmd, id) {
       : field("code", "Código", { value: x.code }) +
         field("name", "Descripción", { value: x.name, wide: true }) +
         field("unit", "Unidad", { value: x.unit }) +
-        fieldNum("q", "Metrado", x.q, 0.001, ".001") +
-        fieldNum("price", "Precio unitario contratado (S/)", x.price) +
+        fieldNum("q", "Metrado", x.q, 0, "any") +
+        fieldNum("price", "Precio unitario contratado (S/)", x.price, 0, "any") +
         field("cap", "Costo objetivo total (opcional, S/)", {
           type: "number",
           min: 0,
@@ -1470,38 +1417,7 @@ function openForm(cmd, id) {
     );
     return;
   }
-  if (cmd === "expense") {
-    ensureAdmin();
-    popup(
-      "Registrar gasto de obra",
-      projectField() +
-        partField() +
-        fieldDate("d", "Fecha del gasto") +
-        field("cat", "Categoría", {
-          options: simple(cats),
-          value: "Personal",
-          first: null,
-        }) +
-        field("sub", "Tipo de gasto / especialidad") +
-        field("who", "Personal, aseguradora o proveedor") +
-        field("detail", "Concepto de pago", { wide: true }) +
-        fieldNum("amount", "Importe pagado (S/)", "", 0.01) +
-        invoiceFields(),
-      async (v) => {
-        check(validP(v.p, v.b), "Selecciona una partida del proyecto.");
-        check(v.sub && v.who && v.detail, "Completa los datos del pago.");
-        ensureAdmin();
-        const id = uid();
-        await addInvoice(v, "expense", id, v.p);
-        check(Number.isFinite(+v.amount) && +v.amount > 0, 'El importe debe ser mayor que cero.');
-        db.expenses.push({ ...v, id, amount: +v.amount, by: me.id, paymentSource: 'Empresa' });
-        return "Gasto registrado · " + v.detail;
-      },
-      bindParts,
-      "Para compras que ingresan al almacén, usa Registrar compra.",
-    );
-    return;
-  }
+  if (cmd === "expense") return expenseForm();
   if (cmd === "move") {
     popup(
       "Registrar movimiento",
@@ -1518,6 +1434,7 @@ function openForm(cmd, id) {
         field("who", "Proveedor", { required: false }) +
         field("expenseId", "ID del gasto de caja que pagó esta compra (opcional)", { required: false, wide: true }) +
         field("note", "Detalle del movimiento", { wide: true }) +
+        taxFields() +
         invoiceFields(),
       async (v) => {
         check(validP(v.p, v.b), "Selecciona proyecto y partida.");
@@ -1535,6 +1452,7 @@ function openForm(cmd, id) {
           const received = sum(db.moves.filter(m=>m.expenseId===v.expenseId && m.kind==='Ingreso'),m=>m.q*m.cost);
           check(received + (+v.q)*(+v.cost) <= expense.amount + 0.001, 'Las recepciones enlazadas superan el gasto de caja.');
         }
+        readTax(v, v.kind === "Ingreso" ? roundMoney(+v.q * +v.cost) : 0);
         const moveId = uid();
         await addInvoice(v, "move", moveId, v.p);
         db.moves.push({
@@ -1555,6 +1473,7 @@ function openForm(cmd, id) {
           c.disabled = e.target.value === "Salida";
           if (c.disabled) c.value = 0;
         };
+        bindTax(() => (value("kind") === "Salida" ? 0 : +value("q") * +value("cost")));
       },
       "El ingreso registra el costo una sola vez. Si la compra ya se pagó desde Caja, pega el ID del gasto que te proporciona el coordinador; así la recepción no duplica el gasto. Las salidas no generan un costo adicional.",
     );
@@ -1877,6 +1796,8 @@ async function action(cmd, id) {
     return;
   }
   if (!me) return;
+  if (await boardAction(cmd, id)) return;
+  if (await financeAction(cmd, id)) return;
   if (await cashAction(cmd, id)) return;
   if (await transferAction(cmd, id)) return;
   if (await managerAction(cmd, id)) return;
@@ -1899,6 +1820,7 @@ async function action(cmd, id) {
       notify("Se cerró la sesión de este navegador. No fue posible confirmar la revocación en el servidor.");
     } finally {
       sessionStorage.removeItem(key);
+      Transfer.reset();
       me = null;
       if (cloudMode()) { db = emptyDatabase(); persistedSnapshot = clone(db); }
     }
@@ -1906,6 +1828,7 @@ async function action(cmd, id) {
   }
   if (cmd === "clear") {
     filters = {};
+    tableState.clear();
     return body();
   }
   if (cmd === "projectView") {
@@ -1933,6 +1856,7 @@ async function action(cmd, id) {
   }
   openForm(cmd, id);
 }
+dialog.addEventListener("close", () => { dialog.className = ""; });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-cmd]");
   if (b) {
@@ -1944,14 +1868,6 @@ document.addEventListener("change", (e) => {
   if (e.target.dataset.filter) {
     filters[e.target.dataset.filter] = e.target.value;
     body();
-  }
-});
-document.addEventListener("input", (e) => {
-  if (e.target.dataset.filter === "search") {
-    filters.search = e.target.value;
-    body();
-    const i = document.querySelector("[data-filter=search]");
-    i.focus();
   }
 });
 window.addEventListener("storage", (event) => {
@@ -1997,7 +1913,7 @@ async function initialize() {
     }
     if (me) {
       page = logistics() ? 'Almacén' : 'Resumen';
-      filters.p = projects()[0]?.id || '';
+      filters.p = logistics() ? projects()[0]?.id || '' : '';
     }
     render();
     if (me) {
